@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>Moral Story Maker</title>
+  <style>
+    :root {
+      --bg-top: #faf6f0;
+      --bg-bottom: #f3eadc;
+      --surface: #fff;
+      --surface-soft: #fff9f0;
+      --border: #eadfce;
+      --text: #2c241e;
+      --story-text: #3a3028;
+      --muted: #6f6257;
+      --accent: #c4622d;
+      --accent-hover: #a94f20;
+      --moral-bg: #fdf1e4;
+      --moral-border: #e5a976;
+      --danger: #b54032;
+      --danger-border: #ecc6c1;
+      --danger-bg: #fdeeee;
+      --shadow: rgba(64,42,24,.06);
+    }
+    body[data-theme="night"] {
+      --bg-top: #181c26;
+      --bg-bottom: #11141c;
+      --surface: #212634;
+      --surface-soft: #293042;
+      --border: #363f54;
+      --text: #f3eee6;
+      --story-text: #e3ddd3;
+      --muted: #a9b1c2;
+      --accent: #e0824b;
+      --accent-hover: #f0955e;
+      --moral-bg: #2d2926;
+      --moral-border: #e0824b;
+      --danger: #f08478;
+      --danger-border: #633b39;
+      --danger-bg: #3b2425;
+      --shadow: rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;
+      background: linear-gradient(180deg,var(--bg-top),var(--bg-bottom));
+      color: var(--text);
+      padding: 20px 16px 48px;
+      line-height: 1.6;
+      transition: .2s ease;
+    }
+    .app { max-width: 680px; margin: 0 auto; }
+    .top-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+    .badge {
+      background:var(--moral-bg); color:var(--accent-hover); border:1px solid var(--border);
+      font-size:.76rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase;
+      padding:4px 12px; border-radius:999px;
+    }
+    .reader-controls { display:flex; align-items:center; gap:8px; }
+    header { text-align:center; margin-bottom:22px; }
+    h1 { margin:0 0 6px; font-family:Georgia,"Times New Roman",serif; font-size:clamp(1.7rem,4vw,2.2rem); }
+    .subtitle { margin:0; color:var(--muted); font-size:.96rem; }
+    .card {
+      background:var(--surface); border:1px solid var(--border); border-radius:18px;
+      padding:22px; box-shadow:0 8px 24px var(--shadow); margin-bottom:20px;
+    }
+    form { display:grid; grid-template-columns:repeat(6,1fr); gap:14px; }
+    .field { display:flex; flex-direction:column; gap:6px; }
+    .span-3 { grid-column:span 3; }
+    .span-2 { grid-column:span 2; }
+    .field-full { grid-column:1/-1; }
+    @media(max-width:600px) {
+      form { grid-template-columns:1fr; }
+      .span-3,.span-2,.field-full { grid-column:1/-1; }
+    }
+    label { font-size:.86rem; font-weight:700; }
+    input,select,textarea {
+      width:100%; padding:11px 13px; font-size:.96rem; font-family:inherit;
+      color:var(--text); background:var(--surface-soft); border:1px solid var(--border);
+      border-radius:10px; outline:none;
+    }
+    input::placeholder,textarea::placeholder { color:var(--muted); }
+    input:focus,select:focus,textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(196,98,45,.2); }
+    .actions { grid-column:1/-1; display:grid; grid-template-columns:2fr 1fr; gap:10px; margin-top:4px; }
+    @media(max-width:480px) { .actions { grid-template-columns:1fr; } }
+    button { font-family:inherit; cursor:pointer; transition:.15s ease; }
+    button:active { transform:scale(.99); }
+    .btn-primary {
+      background:var(--accent); color:#fff; border:none; border-radius:11px;
+      padding:12px 20px; font-size:.96rem; font-weight:700; width:100%;
+    }
+    .btn-primary:hover { background:var(--accent-hover); }
+    .btn-surprise {
+      background:var(--moral-bg); color:var(--accent-hover); border:1px solid var(--moral-border);
+      border-radius:11px; padding:12px 16px; font-size:.94rem; font-weight:700; width:100%;
+    }
+    .btn-surprise:hover { filter:brightness(.96); }
+    .btn-secondary {
+      background:var(--surface-soft); color:var(--accent-hover); border:1px solid var(--moral-border);
+      border-radius:10px; padding:7px 12px; font-size:.83rem; font-weight:700;
+    }
+    .btn-secondary:hover { background:var(--moral-bg); }
+    .btn-secondary.is-active { background:var(--accent); color:#fff; border-color:var(--accent); }
+    .btn-pill {
+      background:var(--surface); color:var(--text); border:1px solid var(--border);
+      border-radius:999px; padding:6px 12px; font-size:.8rem; font-weight:700;
+    }
+    .btn-pill:hover { border-color:var(--accent); color:var(--accent-hover); }
+    .btn-pill.is-active { background:var(--accent); color:#fff; border-color:var(--accent); }
+    .btn-small { padding:6px 11px; font-size:.82rem; border-radius:8px; font-weight:700; }
+    .btn-danger { background:transparent; color:var(--danger); border:1px solid var(--danger-border); }
+    .btn-danger:hover { background:var(--danger-bg); }
+    .story-card {
+      background:var(--surface); border:1px solid var(--border); border-radius:18px;
+      padding:26px 24px; box-shadow:0 8px 24px var(--shadow); margin-bottom:20px;
+    }
+    .story-header { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+    .story-meta { font-size:.8rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--accent); }
+    .story-toolbar { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+    .story-status { font-size:.82rem; font-weight:700; color:var(--accent-hover); min-height:1.25em; margin:0 0 8px; }
+    .story-title { margin:0 0 16px; font-family:Georgia,"Times New Roman",serif; font-size:clamp(1.35rem,3vw,1.65rem); line-height:1.3; }
+    .story-body p { margin:0 0 14px; font-family:Georgia,"Times New Roman",serif; font-size:1.04rem; color:var(--story-text); }
+    .story-card[data-size="large"] .story-title { font-size:clamp(1.55rem,3.6vw,1.9rem); }
+    .story-card[data-size="large"] .story-body p { font-size:1.22rem; line-height:1.75; }
+    .story-card[data-size="large"] .moral-text { font-size:1.16rem; }
+    .moral-box {
+      margin-top:18px; padding:14px 16px; background:var(--moral-bg);
+      border-left:4px solid var(--moral-border); border-radius:10px;
+    }
+    .moral-label { display:block; font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--accent-hover); margin-bottom:4px; }
+    .moral-text { margin:0; font-family:Georgia,"Times New Roman",serif; font-style:italic; font-size:1.02rem; }
+    .edit-panel { display:none; flex-direction:column; gap:12px; }
+    .edit-panel.is-open { display:flex; }
+    .edit-panel textarea { min-height:170px; resize:vertical; font-family:Georgia,"Times New Roman",serif; line-height:1.6; }
+    .is-hidden { display:none; }
+    .shelf-header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+    .shelf-title { margin:0; font-family:Georgia,"Times New Roman",serif; font-size:1.2rem; }
+    .shelf-count { font-size:.82rem; font-weight:700; color:var(--muted); background:var(--surface-soft); border:1px solid var(--border); padding:3px 10px; border-radius:999px; }
+    .filter-bar { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+    .shelf-empty { margin:0; font-size:.93rem; color:var(--muted); background:var(--surface-soft); border:1px dashed var(--border); border-radius:12px; padding:16px; text-align:center; }
+    .shelf-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+    .shelf-item { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:var(--surface-soft); border:1px solid var(--border); border-radius:12px; padding:12px 14px; }
+    .shelf-item-info { min-width:0; flex:1; }
+    .shelf-item-title { margin:0 0 2px; font-family:Georgia,"Times New Roman",serif; font-size:1rem; font-weight:700; }
+    .shelf-item-meta { margin:0; font-size:.8rem; color:var(--muted); }
+    .shelf-item-actions { display:flex; gap:8px; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="top-bar">
+      <span class="badge">Storybook Studio</span>
+      <div class="reader-controls">
+        <button type="button" id="font-btn" class="btn-pill">Large Text</button>
+        <button type="button" id="theme-btn" class="btn-pill">Bedtime Mode</button>
+      </div>
+    </div>
+    <header>
+      <h1>Moral Story Maker</h1>
+      <p class="subtitle">Create, edit, listen to, download, and collect your own moral fables.</p>
+    </header>
+    <section class="card" aria-label="Story controls">
+      <form id="story-form">
+        <div class="field span-3">
+          <label for="character-input">Main character</label>
+          <input id="character-input" type="text" value="Milo the Fox" placeholder="e.g., Asha the Sparrow" maxlength="40">
+        </div>
+        <div class="field span-3">
+          <label for="sidekick-input">Sidekick / friend (optional)</label>
+          <input id="sidekick-input" type="text" placeholder="e.g., Bramble the Owl" maxlength="40">
+        </div>
+        <div class="field span-2">
+          <label for="setting-select">Story setting</label>
+          <select id="setting-select">
+            <option value="forest">Quiet Forest</option>
+            <option value="village">Sunny Village</option>
+            <option value="mountain">Misty Mountain</option>
+            <option value="river">Riverside Town</option>
+          </select>
+        </div>
+        <div class="field span-2">
+          <label for="moral-select">Moral / lesson</label>
+          <select id="moral-select">
+            <option value="kindness">Kindness</option>
+            <option value="honesty">Honesty</option>
+            <option value="patience">Patience</option>
+            <option value="courage">Courage</option>
+          </select>
+        </div>
+        <div class="field span-2">
+          <label for="mood-select">Story mood</label>
+          <select id="mood-select">
+            <option value="cozy">Cozy</option>
+            <option value="funny">Funny</option>
+            <option value="magical">Magical</option>
+          </select>
+        </div>
+        <div class="field field-full">
+          <label for="custom-moral-input">Custom moral (optional)</label>
+          <input id="custom-moral-input" type="text" placeholder="Leave blank to use the lesson's default moral..." maxlength="140">
+        </div>
+        <div class="actions">
+          <button type="submit" id="generate-btn" class="btn-primary">Make My Story</button>
+          <button type="button" id="surprise-btn" class="btn-surprise">Surprise Me</button>
+        </div>
+      </form>
+    </section>
+
+    <article class="story-card" id="story-card" aria-live="polite">
+      <div class="story-header">
+        <div class="story-meta" id="story-meta"></div>
+        <div class="story-toolbar">
+          <button type="button" id="speak-btn" class="btn-secondary">Read Aloud</button>
+          <button type="button" id="edit-btn" class="btn-secondary">Edit Story</button>
+          <button type="button" id="copy-btn" class="btn-secondary">Copy</button>
+          <button type="button" id="download-btn" class="btn-secondary">Download (.txt)</button>
+          <button type="button" id="save-btn" class="btn-secondary">Save to Storybook</button>
+        </div>
+      </div>
+      <p class="story-status" id="save-status" aria-live="polite"></p>
+      <div id="read-view">
+        <h2 class="story-title" id="story-title"></h2>
+        <div class="story-body" id="story-body"></div>
+        <div class="moral-box">
+          <span class="moral-label">Moral of the Story</span>
+          <p class="moral-text" id="story-moral"></p>
+        </div>
+      </div>
+      <div id="edit-panel" class="edit-panel" aria-label="Edit story">
+        <div class="field">
+          <label for="edit-title-input">Story title</label>
+          <input id="edit-title-input" type="text" maxlength="100">
+        </div>
+        <div class="field">
+          <label for="edit-body-input">Story text (leave a blank line between paragraphs)</label>
+          <textarea id="edit-body-input"></textarea>
+        </div>
+        <div class="field">
+          <label for="edit-moral-input">Moral of the story</label>
+          <input id="edit-moral-input" type="text" maxlength="180">
+        </div>
+      </div>
+    </article>
+
+    <section class="card" aria-label="Saved storybook">
+      <div class="shelf-header">
+        <h2 class="shelf-title">My Storybook</h2>
+        <span class="shelf-count" id="shelf-count">0 saved</span>
+      </div>
+      <div class="filter-bar" id="filter-bar" role="group" aria-label="Filter saved stories by lesson">
+        <button type="button" class="btn-pill is-active" data-filter="all">All</button>
+        <button type="button" class="btn-pill" data-filter="kindness">Kindness</button>
+        <button type="button" class="btn-pill" data-filter="honesty">Honesty</button>
+        <button type="button" class="btn-pill" data-filter="patience">Patience</button>
+        <button type="button" class="btn-pill" data-filter="courage">Courage</button>
+      </div>
+      <p class="shelf-empty" id="shelf-empty">No saved stories yet. Click <strong>Save to Storybook</strong> above to keep your favorites.</p>
+      <ul class="shelf-list" id="shelf-list"></ul>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "moral_story_maker_saved_v3";
+    const PREFS_KEY = "moral_story_maker_prefs_v6";
+    const $ = id => document.getElementById(id);
+
+    const SETTINGS = {
+      forest: {name:"Quiet Forest", opening:"lived near the tallest pine trees of the Quiet Forest, where sunlight filtered through the leaves like gold.", place:"along the mossy forest path"},
+      village: {name:"Sunny Village", opening:"walked the cobblestone lanes of the Sunny Village every morning, greeting neighbors from the bakery to the well.", place:"near the sunny village square"},
+      mountain: {name:"Misty Mountain", opening:"explored the winding trails of the Misty Mountain, where cool clouds drifted past rocky ledges.", place:"along the misty mountain trail"},
+      river: {name:"Riverside Town", opening:"spent peaceful mornings beside the wooden bridges of Riverside Town, listening to the gentle rush of water.", place:"beside the wooden river bridge"}
+    };
+    const LESSONS = {
+      kindness: {
+        label:"Kindness", ending:"the Kind Heart", moral:"Small acts of kindness always find their way back to you.",
+        middle:"One afternoon {place}, {name} saw a weary traveler struggling with a torn basket of fruit. While others hurried by, {name} stopped to gather every fallen piece and tie the handle tight.",
+        end:"The traveler smiled in gratitude, and days later, when a sudden storm caught {name} far from home, that same traveler welcomed {name} in beside a warm fire."
+      },
+      honesty: {
+        label:"Honesty", ending:"the Honest Word", moral:"Being truthful builds a trust worth far more than anything you could keep.",
+        middle:"One morning {place}, {name} spotted a gleaming silver whistle resting in the grass. It would have been easy to keep, yet {name} asked around until the worried owner—a young shepherd—came looking for it.",
+        end:"When {name} handed it back without hesitation, the shepherd's face lit up. Word spread quickly, and from that day on, everyone trusted {name} with their most important promises."
+      },
+      patience: {
+        label:"Patience", ending:"the Patient Seed", moral:"Steady patience turns small daily efforts into lasting rewards.",
+        middle:"One spring {place}, {name} planted a tiny sprout and wished it would bloom by the very next morning. When nothing changed after a day, {name} felt tempted to give up, but chose instead to water it steadily each sunrise.",
+        end:"Week by week, the roots grew strong. By late summer, the plant burst into bright blossoms that shaded the whole path and delighted every passerby."
+      },
+      courage: {
+        label:"Courage", ending:"the Brave Step", moral:"Courage begins when we take the next step, even when fear is loud.",
+        middle:"One chilly dusk {place}, a loud rumble echoed from a narrow footbridge and sent everyone retreating. {name}'s heart raced, yet {name} stepped forward to see what was really happening.",
+        end:"It turned out to be only a loose wooden plank rattling in the wind. By facing the fear and checking the bridge carefully, {name} helped the neighbors cross safely."
+      }
+    };
+    const MOODS = {
+      cozy:"Cozy Fable",
+      funny:"Funny Fable",
+      magical:"Magical Fable"
+    };
+    const SURPRISE_CHARACTERS = ["Asha the Sparrow","Kabir the Turtle","Nila the Owl","Rohan the Baker","Tara the Squirrel","Dev the Lantern Maker","Pip the Firefly","Meera the Weaver"];
+    const SURPRISE_SIDEKICKS = ["Bramble the Hedgehog","Chai the Kitten","Pebble the Frog","Lumi the Moth","Nutmeg the Chipmunk","Zuzu the Parakeet"];
+
+    let current = null;
+    let savedFilter = "all";
+    let savedStories = [];
+    try { savedStories = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch (_) {}
+
+    function fillTemplate(text, name, place) {
+      return text.replaceAll("{name}", name).replaceAll("{place}", place);
+    }
+
+    function generateStory({name, sidekick, setting, lesson, mood, customMoral}) {
+      const s = SETTINGS[setting], l = LESSONS[lesson];
+      const friendLine = sidekick ? ` {sidekick} often came along, ready with a smile and a helping paw.` : "";
+      const moodLine = mood === "funny"
+        ? " Somehow, {name} always managed to turn a serious problem into a little joke."
+        : mood === "magical"
+          ? " Whenever doubt appeared, the little paths sparkled as if the forest itself were offering a sign."
+          : " The evenings were peaceful, filled with kettle steam, soft lanterns, and the promise of a warm supper.";
+      const paragraphs = [
+        `${name} ${s.opening}${friendLine.replace("{sidekick}", sidekick)}`,
+        fillTemplate(l.middle, name, s.place),
+        fillTemplate(l.end, name, s.place) + fillTemplate(moodLine, name, s.place),
+        "From then on, the tale was told again and again whenever someone needed a reminder of what mattered most."
+      ];
+      return {
+        title:`${name} and ${l.ending}`,
+        paragraphs, moral:customMoral.trim() || l.moral,
+        setting, lesson, mood, name, sidekick,
+        meta:`${s.name} · ${l.label} · ${MOODS[mood]}`
+      };
+    }
+
+    function renderStory(story) {
+      current = story;
+      $("story-title").textContent = story.title;
+      $("story-meta").textContent = story.meta;
+      $("story-moral").textContent = story.moral;
+      $("story-body").replaceChildren();
+      story.paragraphs.forEach(text => {
+        const p = document.createElement("p");
+        p.textContent = text;
+        $("story-body").appendChild(p);
+      });
+      $("story-card").dataset.size = $("font-btn").classList.contains("is-active") ? "large" : "normal";
+    }
+
+    function readForm() {
+      return {
+        name:$("character-input").value.trim() || "Milo the Fox",
+        sidekick:$("sidekick-input").value.trim(),
+        setting:$("setting-select").value,
+        lesson:$("moral-select").value,
+        mood:$("mood-select").value,
+        customMoral:$("custom-moral-input").value
+      };
+    }
+
+    $("story-form").addEventListener("submit", e => {
+      e.preventDefault();
+      renderStory(generateStory(readForm()));
+      closeEditor();
+    });
+
+    $("surprise-btn").addEventListener("click", () => {
+      $("character-input").value = SURPRISE_CHARACTERS[Math.floor(Math.random()*SURPRISE_CHARACTERS.length)];
+      $("sidekick-input").value = SURPRISE_SIDEKICKS[Math.floor(Math.random()*SURPRISE_SIDEKICKS.length)];
+      $("setting-select").selectedIndex = Math.floor(Math.random()*4);
+      $("moral-select").selectedIndex = Math.floor(Math.random()*4);
+      $("mood-select").selectedIndex = Math.floor(Math.random()*3);
+      $("custom-moral-input").value = "";
+      renderStory(generateStory(readForm()));
+      closeEditor();
+    });
+
+    function closeEditor() {
+      $("edit-panel").classList.remove("is-open");
+      $("read-view").classList.remove("is-hidden");
+      $("edit-btn").classList.remove("is-active");
+      $("edit-btn").textContent = "Edit Story";
+    }
+
+    $("edit-btn").addEventListener("click", () => {
+      if (!current) return;
+      const open = !$("edit-panel").classList.contains("is-open");
+      if (open) {
+        $("edit-title-input").value = current.title;
+        $("edit-body-input").value = current.paragraphs.join("\n\n");
+        $("edit-moral-input").value = current.moral;
+        $("edit-panel").classList.add("is-open");
+        $("read-view").classList.add("is-hidden");
+        $("edit-btn").classList.add("is-active");
+        $("edit-btn").textContent = "Save Edit";
+      } else {
+        current.title = $("edit-title-input").value.trim() || current.title;
+        current.moral = $("edit-moral-input").value.trim() || current.moral;
+        current.paragraphs = $("edit-body-input").value.trim().split(/\n\s*\n/).filter(Boolean);
+        renderStory(current);
+        closeEditor();
+      }
+    });
+
+    $("font-btn").addEventListener("click", () => {
+      $("font-btn").classList.toggle("is-active");
+      $("story-card").dataset.size = $("font-btn").classList.contains("is-active") ? "large" : "normal";
+      savePrefs();
+    });
+    $("theme-btn").addEventListener("click", () => {
+      const night = document.body.dataset.theme !== "night";
+      document.body.dataset.theme = night ? "night" : "";
+      $("theme-btn").classList.toggle("is-active", night);
+      savePrefs();
+    });
+
+    function savePrefs() {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({
+        theme:document.body.dataset.theme || "",
+        large:$("font-btn").classList.contains("is-active")
+      }));
+    }
+    function loadPrefs() {
+      try {
+        const prefs=JSON.parse(localStorage.getItem(PREFS_KEY)) || {};
+        if(prefs.theme==="night") {
+          document.body.dataset.theme="night";
+          $("theme-btn").classList.add("is-active");
+        }
+        if(prefs.large) {
+          $("font-btn").classList.add("is-active");
+          $("story-card").dataset.size="large";
+        }
+      } catch (_) {}
+    }
+
+    $("copy-btn").addEventListener("click", async () => {
+      if(!current) return;
+      const text=`${current.title}\n\n${current.paragraphs.join("\n\n")}\n\nMoral of the Story: ${current.moral}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        $("save-status").textContent="Story copied to clipboard.";
+      } catch (_) {
+        $("save-status").textContent="Copy unavailable in this browser.";
+      }
+    });
+    $("download-btn").addEventListener("click", () => {
+      if(!current) return;
+      const text=`${current.title}\n\n${current.paragraphs.join("\n\n")}\n\nMoral of the Story: ${current.moral}`;
+      const blob=new Blob([text],{type:"text/plain"});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.href=url; a.download=(current.title.replace(/[^a-z0-9]+/gi,"-").replace(/^-|-$/g,"").toLowerCase()||"story")+".txt";
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+    $("speak-btn").addEventListener("click", () => {
+      if(!("speechSynthesis" in window) || !current) return;
+      if(speechSynthesis.speaking) {
+        speechSynthesis.cancel();
+        $("speak-btn").textContent="Read Aloud";
+        return;
+      }
+      const utterance=new SpeechSynthesisUtterance(`${current.title}. ${current.paragraphs.join(" ")} Moral: ${current.moral}`);
+      $("speak-btn").textContent="Stop Reading";
+      utterance.onend=() => $("speak-btn").textContent="Read Aloud";
+      speechSynthesis.speak(utterance);
+    });
+
+    $("save-btn").addEventListener("click", () => {
+      if(!current) return;
+      const record={...current,id:Date.now(),savedAt:new Date().toISOString()};
+      savedStories.unshift(record);
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(savedStories));
+      $("save-status").textContent="Saved to your storybook.";
+      renderShelf();
+    });
+
+    $("filter-bar").addEventListener("click", e => {
+      const button=e.target.closest("[data-filter]");
+      if(!button) return;
+      savedFilter=button.dataset.filter;
+      document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("is-active",b===button));
+      renderShelf();
+    });
+
+    function renderShelf() {
+      const list=$("shelf-list");
+      list.replaceChildren();
+      const filtered=savedStories.filter(s=>savedFilter==="all"||s.lesson===savedFilter);
+      $("shelf-count").textContent=`${savedStories.length} saved`;
+      $("shelf-empty").classList.toggle("is-hidden",filtered.length>0);
+      $("shelf-empty").innerHTML= savedFilter==="all"
+        ? 'No saved stories yet. Click <strong>Save to Storybook</strong> above to keep your favorites.'
+        : `No ${LESSONS[savedFilter]?.label || ""} stories saved yet.`;
+      filtered.forEach(story=>{
+        const li=document.createElement("li");
+        li.className="shelf-item";
+        const info=document.createElement("div");
+        info.className="shelf-item-info";
+        const title=document.createElement("p");
+        title.className="shelf-item-title"; title.textContent=story.title;
+        const meta=document.createElement("p");
+        meta.className="shelf-item-meta"; meta.textContent=story.meta;
+        info.append(title,meta);
+        const actions=document.createElement("div");
+        actions.className="shelf-item-actions";
+        const open=document.createElement("button");
+        open.type="button"; open.className="btn-secondary btn-small"; open.textContent="Open";
+        open.addEventListener("click",()=>{renderStory(story);closeEditor();window.scrollTo({top:0,behavior:"smooth"});});
+        const remove=document.createElement("button");
+        remove.type="button"; remove.className="btn-danger btn-small"; remove.textContent="Remove";
+        remove.addEventListener("click",()=>{
+          savedStories=savedStories.filter(s=>s.id!==story.id);
+          localStorage.setItem(STORAGE_KEY,JSON.stringify(savedStories));
+          renderShelf();
+        });
+        actions.append(open,remove);
+        li.append(info,actions);
+        list.appendChild(li);
+      });
+    }
+
+    loadPrefs();
+    renderStory(generateStory(readForm()));
+    renderShelf();
+  </script>
+</body>
+</html>
